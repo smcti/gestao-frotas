@@ -14,9 +14,14 @@ export default function Employees() {
   const [saving, setSaving] = useState(false);
 
   async function load() {
-    const { data } = await api.get('/funcionarios');
-    setEmployees(data);
-    setLoading(false);
+    try {
+      const { data } = await api.get('/funcionarios');
+      setEmployees(data);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Não foi possível carregar os funcionários');
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -39,13 +44,23 @@ export default function Employees() {
   }
 
   async function handleRoleChange(id, role) {
-    await api.put(`/funcionarios/${id}`, { role });
+    setError('');
+    try {
+      await api.put(`/funcionarios/${id}`, { role });
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erro ao mudar o papel');
+    }
     load();
   }
 
   async function handleRemove(id) {
     if (!confirm('Remover o acesso dessa pessoa ao sistema?')) return;
-    await api.delete(`/funcionarios/${id}`);
+    setError('');
+    try {
+      await api.delete(`/funcionarios/${id}`);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erro ao remover o acesso');
+    }
     load();
   }
 

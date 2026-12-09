@@ -3,21 +3,28 @@ import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import StatusBadge from '../components/StatusBadge';
 import api from '../api/axios';
+import { textoRestante, compararUrgencia } from '../utils/prazo';
 
 export default function Dashboard() {
   const [vehicles, setVehicles] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState('');
 
   useEffect(() => {
     async function load() {
-      const [all, alertList] = await Promise.all([
-        api.get('/vehicles'),
-        api.get('/vehicles/alertas'),
-      ]);
-      setVehicles(all.data);
-      setAlerts(alertList.data);
-      setLoading(false);
+      try {
+        const [all, alertList] = await Promise.all([
+          api.get('/vehicles'),
+          api.get('/vehicles/alertas'),
+        ]);
+        setVehicles(all.data);
+        setAlerts(alertList.data);
+      } catch (err) {
+        setErro(err.response?.data?.message || 'Não foi possível carregar os dados. Tente recarregar a página.');
+      } finally {
+        setLoading(false);
+      }
     }
     load();
   }, []);
@@ -28,7 +35,7 @@ export default function Dashboard() {
       .filter((item) => item.status !== 'ok')
       .map((item) => ({ ...item, plate: v.plate, unit: v.unit, vehicleId: v._id }))
   );
-  pendingItems.sort((a, b) => a.daysRemaining - b.daysRemaining);
+  pendingItems.sort(compararUrgencia);
 
   const vencidos = pendingItems.filter((i) => i.status === 'vencido').length;
   const atencao = pendingItems.filter((i) => i.status === 'atencao').length;
@@ -47,8 +54,11 @@ export default function Dashboard() {
         </div>
 
         {loading && <p className="text-gray-500">Carregando...</p>}
+        {erro && (
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-4">{erro}</p>
+        )}
 
-        {!loading && vehicles.length === 0 && (
+        {!loading && !erro && vehicles.length === 0 && (
           <p className="text-gray-500">
             Nenhum veículo cadastrado ainda.{' '}
             <Link to="/veiculos/novo" className="text-brand-600 font-medium hover:underline">
@@ -58,7 +68,7 @@ export default function Dashboard() {
           </p>
         )}
 
-        {!loading && vehicles.length > 0 && pendingItems.length === 0 && (
+        {!loading && !erro && vehicles.length > 0 && pendingItems.length === 0 && (
           <p className="bg-green-50 border border-green-200 text-green-700 rounded-xl px-4 py-3 text-sm">
             ✅ Nenhum item precisa de manutenção no momento.
           </p>
@@ -79,10 +89,7 @@ export default function Dashboard() {
               <p className="text-base text-gray-500">
                 {item.status === 'vencido'
                   ? 'Manutenção vencida'
-                  : `Faltam ${Math.max(item.daysRemaining, 0)} dias ou ${Math.max(
-                    item.usageRemaining,
-                    0
-                  ).toLocaleString('pt-BR')} ${item.unit}`}
+                  : `Faltam ${textoRestante(item, item.unit)}`}
               </p>
             </div>
 

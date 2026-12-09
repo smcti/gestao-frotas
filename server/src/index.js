@@ -39,6 +39,13 @@ app.use('/api/funcionarios', employeeRoutes);
 app.use('/api/servicos', serviceTypeRoutes);
 
 app.use((err, req, res, next) => {
+  // ID mal formatado na URL (ex: /api/vehicles/abc)
+  if (err.name === 'CastError') {
+    return res.status(400).json({ message: 'Identificador inválido' });
+  }
+  if (err.name === 'ValidationError') {
+    return res.status(400).json({ message: err.message });
+  }
   console.error(err);
   res.status(500).json({ message: 'Erro interno no servidor' });
 });

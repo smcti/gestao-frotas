@@ -1,23 +1,27 @@
 const express = require('express');
 const Employee = require('../models/Employee');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const asyncHandler = require('../utils/asyncHandler');
 
 const router = express.Router();
 
 router.use(requireAuth, requireRole('admin'));
 
 // Lista todos os funcionários cadastrados
-router.get('/', async (req, res) => {
-  const employees = await Employee.find().sort({ createdAt: -1 });
-  res.json(employees);
-});
+router.get(
+  '/',
+  asyncHandler(async (req, res) => {
+    const employees = await Employee.find().sort({ createdAt: -1 });
+    res.json(employees);
+  })
+);
 
 // Cadastra um novo funcionário (email + papel)
 router.post('/', async (req, res) => {
   try {
     const { email, role } = req.body;
     const employee = await Employee.create({
-      email: email.toLowerCase().trim(),
+      email: (email || '').toLowerCase().trim(),
       role,
       addedBy: req.user.id,
     });
@@ -31,18 +35,28 @@ router.post('/', async (req, res) => {
 });
 
 // Muda o papel de um funcionário
-router.put('/:id', async (req, res) => {
-  const { role } = req.body;
-  const employee = await Employee.findByIdAndUpdate(req.params.id, { role }, { new: true });
-  if (!employee) return res.status(404).json({ message: 'Funcionário não encontrado' });
-  res.json(employee);
-});
+router.put(
+  '/:id',
+  asyncHandler(async (req, res) => {
+    const { role } = req.body;
+    const employee = await Employee.findByIdAndUpdate(
+      req.params.id,
+      { role },
+      { new: true, runValidators: true } // runValidators: só aceita oleo/peca/admin
+    );
+    if (!employee) return res.status(404).json({ message: 'Funcionário não encontrado' });
+    res.json(employee);
+  })
+);
 
 // Remove o acesso de um funcionário
-router.delete('/:id', async (req, res) => {
-  const employee = await Employee.findByIdAndDelete(req.params.id);
-  if (!employee) return res.status(404).json({ message: 'Funcionário não encontrado' });
-  res.json({ message: 'Acesso removido' });
-});
+router.delete(
+  '/:id',
+  asyncHandler(async (req, res) => {
+    const employee = await Employee.findByIdAndDelete(req.params.id);
+    if (!employee) return res.status(404).json({ message: 'Funcionário não encontrado' });
+    res.json({ message: 'Acesso removido' });
+  })
+);
 
 module.exports = router;

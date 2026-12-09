@@ -12,4 +12,17 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Se o servidor responder 401 (token vencido ou acesso removido), desloga e volta pro login.
+// Sem isso, as telas ficavam paradas sem carregar nada.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && localStorage.getItem('token')) {
+      localStorage.removeItem('token');
+      window.location.href = '/login?erro=sessao';
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

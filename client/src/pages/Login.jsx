@@ -17,7 +17,9 @@ export default function Login() {
 
         {erro && (
           <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-4">
-            Sua conta Google não tem permissão para acessar este sistema.
+            {erro === 'sessao'
+              ? 'Sua sessão expirou ou seu acesso foi alterado. Entre novamente.'
+              : 'Sua conta Google não tem permissão para acessar este sistema.'}
           </p>
         )}
 

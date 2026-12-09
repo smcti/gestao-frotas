@@ -33,23 +33,29 @@ export default function LaunchMaintenance() {
   const [tentouEnviar, setTentouEnviar] = useState(false); // vira true quando a pessoa tenta enviar sem preencher tudo
 
   useEffect(() => {
-    api.get('/vehicles').then(({ data }) => {
-      setVehicles(data);
-      if (veiculoParam) {
-        setVehicleId(veiculoParam);
-        const v = data.find((x) => x._id === veiculoParam);
-        if (v) setUsageAtMaintenance(String(v.currentUsage));
-      }
-    });
+    api
+      .get('/vehicles')
+      .then(({ data }) => {
+        setVehicles(data);
+        if (veiculoParam) {
+          setVehicleId(veiculoParam);
+          const v = data.find((x) => x._id === veiculoParam);
+          if (v) setUsageAtMaintenance(String(v.currentUsage));
+        }
+      })
+      .catch(() => setError('Não foi possível carregar os veículos. Tente recarregar a página.'));
   }, []);
 
   useEffect(() => {
     setSelected({});
     setCatalogLoaded(false);
-    api.get(`/servicos?type=${type}`).then(({ data }) => {
-      setCatalog(data.map((s) => s.name));
-      setCatalogLoaded(true);
-    });
+    api
+      .get(`/servicos?type=${type}`)
+      .then(({ data }) => {
+        setCatalog(data.map((s) => s.name));
+        setCatalogLoaded(true);
+      })
+      .catch(() => setError('Não foi possível carregar a lista de itens. Tente recarregar a página.'));
   }, [type]);
 
   useEffect(() => {

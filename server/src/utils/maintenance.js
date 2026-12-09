@@ -9,25 +9,45 @@ const DEFAULT_RULES = {
 };
 
 /**
- * Calcula o status de UM item (óleo, ou uma peça específica) a partir do último
- * registro daquele item. Usa o prazo específico do registro quando informado,
- * senão cai na regra padrão da frota (por km/hora e por dia).
+ * Calcula o prazo de UM item (óleo, ou uma peça específica) a partir do último registro dele.
+ * - Se o registro tem prazo próprio (data e/ou km), usa SÓ o que foi informado.
+ *   Ex: peça "a cada 24 meses" não vence por km. O campo não informado fica null.
+ * - Se o registro não tem nenhum prazo, cai na regra padrão da frota (km/hora e dias).
  */
 function computeItemStatus(record, unit) {
   const rule = DEFAULT_RULES[unit];
+  const temPrazoProprio = record.nextDueDate != null || record.nextDueUsage != null;
 
-  const baseDate = new Date(record.date);
-  const nextDueDate = record.nextDueDate
-    ? new Date(record.nextDueDate)
-    : new Date(baseDate.getTime() + DEFAULT_RULES.dias.interval * MS_PER_DAY);
+  let nextDueDate = null;
+  if (record.nextDueDate) {
+    nextDueDate = new Date(record.nextDueDate);
+  } else if (!temPrazoProprio) {
+    nextDueDate = new Date(new Date(record.date).getTime() + DEFAULT_RULES.dias.interval * MS_PER_DAY);
+  }
 
-  const nextDueUsage =
-    record.nextDueUsage != null ? record.nextDueUsage : record.usageAtMaintenance + rule.interval;
+  let nextDueUsage = null;
+  if (record.nextDueUsage != null) {
+    nextDueUsage = record.nextDueUsage;
+  } else if (!temPrazoProprio) {
+    nextDueUsage = record.usageAtMaintenance + rule.interval;
+  }
 
-  const now = new Date();
-  const daysRemaining = Math.ceil((nextDueDate.getTime() - now.getTime()) / MS_PER_DAY);
+  const daysRemaining = nextDueDate
+    ? Math.ceil((nextDueDate.getTime() - Date.now()) / MS_PER_DAY)
+    : null;
 
   return { nextDueDate, nextDueUsage, daysRemaining, rule };
+}
+
+// Ordena por urgência: vencido > atenção > ok, e dentro de cada um, menos dias primeiro.
+// Item sem prazo por data (daysRemaining null) vai pro fim do seu grupo.
+const STATUS_ORDER = { vencido: 0, atencao: 1, ok: 2 };
+function compareUrgency(a, b) {
+  const s = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
+  if (s !== 0) return s;
+  const da = a.daysRemaining ?? Infinity;
+  const db = b.daysRemaining ?? Infinity;
+  return da === db ? 0 : da < db ? -1 : 1;
 }
 
 /**
@@ -58,19 +78,25 @@ function buildMaintenanceSummary(vehicle, records) {
     : 'sem_registro';
 
   // Itens mais urgentes primeiro
-  items.sort((a, b) => a.daysRemaining - b.daysRemaining);
+  items.sort(compareUrgency);
 
   return { items, overallStatus };
 }
 
 function buildItem(label, record, vehicle) {
   const { nextDueDate, nextDueUsage, daysRemaining, rule } = computeItemStatus(record, vehicle.unit);
-  const usageRemaining = nextDueUsage - vehicle.currentUsage;
+  const usageRemaining = nextDueUsage != null ? nextDueUsage - vehicle.currentUsage : null;
+
+  // Só compara o que existe (null = esse item não vence por esse critério)
+  const venceuPorData = daysRemaining != null && daysRemaining <= 0;
+  const venceuPorUso = usageRemaining != null && usageRemaining <= 0;
+  const pertoPorData = daysRemaining != null && daysRemaining <= DEFAULT_RULES.dias.alertThreshold;
+  const pertoPorUso = usageRemaining != null && usageRemaining <= rule.alertThreshold;
 
   let status = 'ok';
-  if (daysRemaining <= 0 || usageRemaining <= 0) {
+  if (venceuPorData || venceuPorUso) {
     status = 'vencido';
-  } else if (daysRemaining <= DEFAULT_RULES.dias.alertThreshold || usageRemaining <= rule.alertThreshold) {
+  } else if (pertoPorData || pertoPorUso) {
     status = 'atencao';
   }
 
@@ -87,4 +113,4 @@ function buildItem(label, record, vehicle) {
   };
 }
 
-module.exports = { buildMaintenanceSummary, DEFAULT_RULES };
+module.exports = { buildMaintenanceSummary, compareUrgency, DEFAULT_RULES };

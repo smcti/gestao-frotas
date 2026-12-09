@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar';
 import StatusBadge from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
+import { textoRestante } from '../utils/prazo';
 
 const TYPE_LABELS = { oleo: 'Óleo / Graxa', peca: 'Peça' };
 
@@ -18,17 +19,25 @@ export default function VehicleDetail() {
   const [quickUsage, setQuickUsage] = useState('');
   const [quickSaving, setQuickSaving] = useState(false);
   const [quickOk, setQuickOk] = useState(false);
+  const [erroCarregar, setErroCarregar] = useState('');
+  const [erroAcao, setErroAcao] = useState('');
 
   async function load() {
-    const [v, r] = await Promise.all([
-      api.get(`/vehicles/${id}`),
-      api.get(`/vehicles/${id}/manutencoes`),
-    ]);
-    setVehicle(v.data);
-    setEditForm({ plate: v.data.plate, unit: v.data.unit });
-    setQuickUsage(v.data.currentUsage);
-    setRecords(r.data);
-    setLoading(false);
+    try {
+      const [v, r] = await Promise.all([
+        api.get(`/vehicles/${id}`),
+        api.get(`/vehicles/${id}/manutencoes`),
+      ]);
+      setVehicle(v.data);
+      setEditForm({ plate: v.data.plate, unit: v.data.unit });
+      setQuickUsage(v.data.currentUsage);
+      setRecords(r.data);
+      setErroCarregar('');
+    } catch (err) {
+      setErroCarregar(err.response?.data?.message || 'Não foi possível carregar o veículo');
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -37,27 +46,48 @@ export default function VehicleDetail() {
 
   async function handleSaveEdit(e) {
     e.preventDefault();
-    await api.put(`/vehicles/${id}`, editForm);
-    load();
+    setErroAcao('');
+    try {
+      await api.put(`/vehicles/${id}`, editForm);
+      load();
+    } catch (err) {
+      setErroAcao(err.response?.data?.message || 'Erro ao salvar os dados do veículo');
+    }
   }
 
-  async function handleQuickUsage(e) {
-    e.preventDefault();
+  // forcar = true quando o usuário confirma que quer mesmo diminuir o km
+  async function salvarKm(forcar) {
     setQuickSaving(true);
     setQuickOk(false);
+    setErroAcao('');
     try {
-      await api.put(`/vehicles/${id}/km`, { currentUsage: quickUsage });
+      await api.put(`/vehicles/${id}/km`, { currentUsage: quickUsage, forcar });
       setQuickOk(true);
       load();
+    } catch (err) {
+      const data = err.response?.data;
+      if (data?.precisaConfirmar && confirm(`${data.message} Deseja corrigir mesmo assim?`)) {
+        return salvarKm(true);
+      }
+      setErroAcao(data?.message || 'Erro ao atualizar o km/hora');
     } finally {
       setQuickSaving(false);
     }
   }
 
+  function handleQuickUsage(e) {
+    e.preventDefault();
+    salvarKm(false);
+  }
+
   async function handleDelete() {
     if (!confirm('Tem certeza que deseja remover este veículo e todo o histórico dele?')) return;
-    await api.delete(`/vehicles/${id}`);
-    navigate('/veiculos');
+    try {
+      await api.delete(`/vehicles/${id}`);
+      navigate('/veiculos');
+    } catch (err) {
+      setErroAcao(err.response?.data?.message || 'Erro ao remover o veículo');
+    }
   }
 
   if (loading) {
@@ -69,10 +99,22 @@ export default function VehicleDetail() {
     );
   }
 
+  if (erroCarregar) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navbar />
+        <p className="text-red-600 text-center mt-10">{erroCarregar}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       <div className="max-w-[95%] sm:max-w-[80%] mx-auto px-4 py-6 sm:py-8 space-y-8">
+        {erroAcao && (
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{erroAcao}</p>
+        )}
         <div className="flex items-center justify-between">
           {user?.role === 'admin' && (
             <button
@@ -119,9 +161,7 @@ export default function VehicleDetail() {
                   <div>
                     <p className="font-medium text-gray-800">{item.label}</p>
                     <p className="text-sm text-gray-500">
-                      {item.status === 'vencido' ? 'Vencido' : `Faltam ${Math.max(item.daysRemaining, 0)} dias`}
-                      {' · '}
-                      {Math.max(item.usageRemaining, 0).toLocaleString('pt-BR')} {vehicle.unit} restantes
+                      {item.status === 'vencido' ? 'Vencido' : `Faltam ${textoRestante(item, vehicle.unit)}`}
                     </p>
                   </div>
                   <StatusBadge status={item.status} />

@@ -8,12 +8,16 @@ export default function VehicleList() {
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [erro, setErro] = useState('');
 
   useEffect(() => {
-    api.get('/vehicles').then(({ data }) => {
-      setVehicles(data);
-      setLoading(false);
-    });
+    api
+      .get('/vehicles')
+      .then(({ data }) => setVehicles(data))
+      .catch((err) =>
+        setErro(err.response?.data?.message || 'Não foi possível carregar os veículos. Tente recarregar a página.')
+      )
+      .finally(() => setLoading(false));
   }, []);
 
   const filtered = vehicles.filter((v) => v.plate.toLowerCase().includes(search.toLowerCase()));
@@ -41,7 +45,10 @@ export default function VehicleList() {
         />
 
         {loading && <p className="text-gray-500">Carregando...</p>}
-        {!loading && filtered.length === 0 && <p className="text-gray-500">Nenhum veículo encontrado.</p>}
+        {erro && (
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-4">{erro}</p>
+        )}
+        {!loading && !erro && filtered.length === 0 && <p className="text-gray-500">Nenhum veículo encontrado.</p>}
 
         <div className="bg-white rounded-2xl shadow overflow-x-auto">
           <table className="w-full text-base sm:min-w-[560px]">
