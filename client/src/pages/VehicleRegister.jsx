@@ -29,7 +29,7 @@ export default function VehicleRegister() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex-1 bg-gray-50">
       <Navbar />
       <div className="max-w-[95%] sm:max-w-lg mx-auto px-4 py-6 sm:py-8">
         <h1 className="text-2xl font-bold text-gray-800 mb-6">Cadastrar veículo</h1>

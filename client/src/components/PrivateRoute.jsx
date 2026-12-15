@@ -6,7 +6,7 @@ export default function PrivateRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-gray-500">
+      <div className="flex-1 flex items-center justify-center text-gray-500">
         Carregando...
       </div>
     );

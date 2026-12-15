@@ -7,7 +7,7 @@ export default function Login() {
   const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-50 to-gray-100 px-4">
+    <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-brand-50 to-gray-100 px-4">
       <div className="bg-white shadow-xl rounded-2xl p-10 w-full max-w-sm text-center">
         <div className="text-4xl mb-2">🚚</div>
         <h1 className="text-2xl font-bold text-gray-800 mb-1">Controle de Frota</h1>

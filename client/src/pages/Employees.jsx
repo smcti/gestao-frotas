@@ -66,7 +66,7 @@ export default function Employees() {
 
   if (user?.role !== 'admin') {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="flex-1 bg-gray-50">
         <Navbar />
         <p className="text-center text-gray-500 mt-10">Só o administrador pode acessar essa página.</p>
       </div>
@@ -74,7 +74,7 @@ export default function Employees() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex-1 bg-gray-50">
       <Navbar />
       <div className="max-w-[95%] sm:max-w-[80%] mx-auto px-4 py-6 sm:py-8 space-y-8">
         <h1 className="text-2xl font-bold text-gray-800">Funcionários</h1>

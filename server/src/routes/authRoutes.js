@@ -26,7 +26,9 @@ router.get(
       { expiresIn: '7d' }
     );
 
-    res.redirect(`${process.env.CLIENT_URL}/login/sucesso?token=${token}`);
+    // O token vai depois do "#" (fragmento), e não como ?token=.
+    // O fragmento não é enviado a nenhum servidor, então não aparece em logs nem no cabeçalho Referer.
+    res.redirect(`${process.env.CLIENT_URL}/login/sucesso#token=${token}`);
   }
 );
 

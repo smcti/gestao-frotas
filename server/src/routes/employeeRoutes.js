@@ -1,5 +1,6 @@
 const express = require('express');
 const Employee = require('../models/Employee');
+const User = require('../models/User');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -55,6 +56,20 @@ router.delete(
   asyncHandler(async (req, res) => {
     const employee = await Employee.findByIdAndDelete(req.params.id);
     if (!employee) return res.status(404).json({ message: 'Funcionário não encontrado' });
+
+    // LGPD: quem saiu não precisa mais ter e-mail, foto e ID do Google guardados.
+    // O nome fica, porque o histórico de manutenções mostra "lançado por <nome>".
+    // E-mail e googleId são obrigatórios e únicos no model, então viram um marcador único
+    // (se a pessoa for cadastrada de novo, o login cria um usuário novo sem conflito).
+    const user = await User.findOne({ email: employee.email });
+    if (user) {
+      user.email = `removido-${user._id}`;
+      user.googleId = `removido-${user._id}`;
+      user.avatar = undefined;
+      user.role = null;
+      await user.save();
+    }
+
     res.json({ message: 'Acesso removido' });
   })
 );

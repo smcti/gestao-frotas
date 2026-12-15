@@ -92,7 +92,7 @@ export default function VehicleDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="flex-1 bg-gray-50">
         <Navbar />
         <p className="text-gray-500 text-center mt-10">Carregando...</p>
       </div>
@@ -101,7 +101,7 @@ export default function VehicleDetail() {
 
   if (erroCarregar) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="flex-1 bg-gray-50">
         <Navbar />
         <p className="text-red-600 text-center mt-10">{erroCarregar}</p>
       </div>
@@ -109,7 +109,7 @@ export default function VehicleDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex-1 bg-gray-50">
       <Navbar />
       <div className="max-w-[95%] sm:max-w-[80%] mx-auto px-4 py-6 sm:py-8 space-y-8">
         {erroAcao && (
