@@ -40,6 +40,7 @@ export default function Footer() {
         <div className="border-t border-white/20 mt-6 pt-5 text-center text-sm text-white/90">
           Todos os direitos reservados, {new Date().getFullYear()} Secretaria de Ciência, Tecnologia e Inovação de Pato
           Branco - PR
+          <p>Desenvolvido pelo Parque Tecnológico de Pato Branco</p>
         </div>
       </div>
     </footer>
